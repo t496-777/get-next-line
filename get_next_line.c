@@ -6,7 +6,7 @@
 /*   By: tsuyama <tsuyama@student.42tokyo.jp>       +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 19:50:50 by tsuyama           #+#    #+#             */
-/*   Updated: 2026/12/07 22:02:12 by tsuyama          ###   ########.fr       */
+/*   Updated: 2026/12/07 22:17:59 by tsuyama          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,7 +32,7 @@ int	find_line_breaks(char *str, char *line)
 		if (line == NULL)
 		{
 			free(line);
-			return (0);
+			return (1);
 		}
 		i = 0;
 		while (str[i] == '\n')
