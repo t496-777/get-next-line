@@ -6,16 +6,25 @@
 /*   By: tsuyama <tsuyama@student.42tokyo.jp>       +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 19:50:50 by tsuyama           #+#    #+#             */
-/*   Updated: 2026/12/10 21:57:20 by tsuyama          ###   ########.fr       */
+/*   Updated: 2026/12/15 19:26:55 by tsuyama          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
+
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 
 typedef struct s_str_info
 {
 	char	*str;
-	int		i;
+	int		r_check;
+	int		len;
 }			t_str_info;
-int	rede_fd(int fd, t_str_info *str_info)
+
+int			BUFFER_SIZE = 3;
+
+int	read_fd(int fd, t_str_info *str_info)
 {
 	int	i;
 
@@ -26,90 +35,163 @@ int	rede_fd(int fd, t_str_info *str_info)
 		return (-1);
 	}
 	i = read(fd, str_info->str, BUFFER_SIZE);
+	if (i >= 0)
+		str_info->str[i] = '\0';
+	str_info->r_check = i;
 	return (i);
 }
-int	find_line_breaks(char *str, int i)
+int	find_line_breaks(t_str_info *str_info)
 {
-	int	a;
+	int		i;
+	char	*str;
+
+	str = str_info->str;
+	i = 0;
+	while (str[i] != '\n' && str[i] != '\0')
+		i++;
+	if (str[i] == '\n')
+	{
+		i++;
+		str_info->len = i;
+		return (0);
+	}
+	else if (str[i] == '\0')
+		str_info->len = i;
+	return (1);
+}
+char	*remaining(t_str_info *str_info)
+{
+	int		i;
+	char	*new_str;
 
 	i = 0;
-	while (str[i + a] != '\n' && str[i + a] != '\0')
-		a++;
-	if (str[i + a] == '\n')
-		return (i + a);
-	else if (str[i] == '\0')
-		return (0);
+	while (str_info->str[str_info->len + i] != '\0')
+		i++;
+	new_str = malloc(sizeof(char) * i + 1);
+	if (new_str == NULL)
+	{
+		free(new_str);
+		return (NULL);
+	}
+	i = 0;
+	while (str_info->str[str_info->len + i] != '\0')
+	{
+		new_str[i] = str_info->str[str_info->len + i];
+		i++;
+	}
+	new_str[i] = '\0';
+	free(str_info->str);
+	str_info->str = new_str;
+	str_info->len = i;
+	return (new_str);
 }
-char	*make_line(t_str_info *str_info, int i)
+char	*make_line(t_str_info *str_info)
 {
 	char	*line;
-	int		a;
+	int		i;
 
+	i = str_info->len;
 	line = malloc(sizeof(char) * i + 1);
 	if (line == NULL)
 	{
 		free(line);
 		return (NULL);
 	}
-	a = 0;
-	while (a < i)
+	i = 0;
+	while (i < str_info->len)
 	{
-		line[a] = str_info->str[str_info->i + a];
-		a++;
+		line[i] = str_info->str[i];
+		i++;
 	}
-	line[a] = '\0';
-	str_info->i += a;
+	line[i] = '\0';
+	if (remaining(str_info) == NULL)
+		return (NULL);
+	if (str_info->r_check == 0)
+	{
+		free(str_info->str);
+		str_info->str = NULL;
+	}
 	return (line);
 }
-int	str_join(char *str, int count, int fd)
+
+char	*str_join(t_str_info *str_info, int fd)
 {
 	int		i;
 	int		a;
 	char	*new_str;
 
-	new_str = malloc(sizeof(char) * BUFFER_SIZE * count + 1);
+	new_str = malloc(sizeof(char) * BUFFER_SIZE + str_info->len + 1);
 	if (new_str == NULL)
 	{
 		free(new_str);
-		return (-1);
+		return (NULL);
 	}
 	i = 0;
-	while (str[i + str_join->i] == '\0')
+	while (str_info->str[i] != '\0')
 	{
-		new_str[i] = str[i + str_join->i];
+		new_str[i] = str_info->str[i];
 		i++;
 	}
-	free(str);
-	read(fd, str);
-	while (str[a] == '\0')
+	free(str_info->str);
+	if (read_fd(fd, str_info) < 0)
+		return (NULL);
+	a = 0;
+	while (str_info->str[a] != '\0')
 	{
-		new_str[i] = str[a];
-		i++;
+		new_str[i + a] = str_info->str[a];
 		a++;
 	}
-	free(str);
-	str[a] = '\0';
-	str_join->i = 0;
-	return (0);
+	free(str_info->str);
+	new_str[i + a] = '\0';
+	str_info->str = new_str;
+	str_info->len = i + a;
+	return (new_str);
 }
 char	*get_next_line(int fd)
 {
 	static t_str_info	str_info;
-	char				*line;
-	int					r_check;
-	int					line_check;
-	int					count;
 
-	count = 2;
 	while (1)
 	{
-		if (str == NULL)
-			r_check = read_fd(fd, str_info);
-		if (r_check < 0)
+		if (str_info.str == NULL)
+		{
+			read_fd(fd, &str_info);
+			if (str_info.r_check < 0)
+				return (NULL);
+			if (str_info.r_check == 0)
+			{
+				free(str_info.str);
+				return (NULL);
+			}
+		}
+		if (str_info.r_check < 0)
 			return (NULL);
-		line_check = find_line_breaks(str_info.str);
-		if (line_check != 0)
-			return (make_line(str_info.str, line_check));
-		if(str_join
+		if (find_line_breaks(&str_info) == 0)
+			return (make_line(&str_info));
+		if (str_info.r_check == 0)
+			return (make_line(&str_info));
+		if (str_join(&str_info, fd) == NULL)
+			return (NULL);
+	}
+}
+
+int	main(void)
+{
+	char	*str;
+	int		fd;
+
+	fd = open("test.txt", O_RDONLY);
+	if (fd == -1)
+		return (0);
+	while (1)
+	{
+		str = get_next_line(fd);
+		if (str == NULL)
+		{
+			close(fd);
+			return (0);
+		}
+		printf("%s", str);
+		free(str);
 	}
 }
