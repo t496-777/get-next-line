@@ -6,7 +6,7 @@
 /*   By: tsuyama <tsuyama@student.42tokyo.jp>       +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/15 21:20:32 by tsuyama           #+#    #+#             */
-/*   Updated: 2026/12/15 21:20:52 by tsuyama          ###   ########.fr       */
+/*   Updated: 2026/12/16 20:45:49 by tsuyama          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,15 +19,21 @@ int	read_fd(int fd, t_str_info *str_info)
 	str_info->str = malloc(sizeof(char) * BUFFER_SIZE + 1);
 	if (str_info->str == NULL)
 	{
-		free(str_info->str);
-		return (-1);
+		str_info->r_check = -1;
+		return (str_info->r_check);
 	}
 	i = read(fd, str_info->str, BUFFER_SIZE);
 	if (i >= 0)
 		str_info->str[i] = '\0';
+	if (i < 0)
+	{
+		free(str_info->str);
+		str_info->str = NULL;
+	}
 	str_info->r_check = i;
 	return (i);
 }
+
 int	find_line_breaks(t_str_info *str_info)
 {
 	int		i;
@@ -47,7 +53,8 @@ int	find_line_breaks(t_str_info *str_info)
 		str_info->len = i;
 	return (1);
 }
-char	*remaining(t_str_info *str_info)
+
+static char	*remaining(t_str_info *str_info)
 {
 	int		i;
 	char	*new_str;
@@ -58,7 +65,8 @@ char	*remaining(t_str_info *str_info)
 	new_str = malloc(sizeof(char) * i + 1);
 	if (new_str == NULL)
 	{
-		free(new_str);
+		free(str_info->str);
+		str_info->str = NULL;
 		return (NULL);
 	}
 	i = 0;
@@ -73,6 +81,7 @@ char	*remaining(t_str_info *str_info)
 	str_info->len = i;
 	return (new_str);
 }
+
 char	*make_line(t_str_info *str_info)
 {
 	char	*line;
@@ -82,7 +91,8 @@ char	*make_line(t_str_info *str_info)
 	line = malloc(sizeof(char) * i + 1);
 	if (line == NULL)
 	{
-		free(line);
+		free(str_info->str);
+		str_info->str = NULL;
 		return (NULL);
 	}
 	i = 0;
@@ -93,7 +103,10 @@ char	*make_line(t_str_info *str_info)
 	}
 	line[i] = '\0';
 	if (remaining(str_info) == NULL)
+	{
+		free(line);
 		return (NULL);
+	}
 	if (str_info->r_check == 0)
 	{
 		free(str_info->str);
@@ -111,6 +124,7 @@ char	*str_join(t_str_info *str_info, int fd)
 	if (new_str == NULL)
 	{
 		free(str_info->str);
+		str_info->str = NULL;
 		return (NULL);
 	}
 	i = 0;
@@ -120,11 +134,13 @@ char	*str_join(t_str_info *str_info, int fd)
 		i++;
 	}
 	free(str_info->str);
+	str_info->str = NULL;
 	str_info->r_check = read(fd, new_str + i, BUFFER_SIZE);
 	if (str_info->r_check < 0)
+	{
 		free(new_str);
-	if (str_info->r_check < 0)
 		return (NULL);
+	}
 	str_info->len = i + str_info->r_check;
 	new_str[str_info->len] = '\0';
 	str_info->str = new_str;
