@@ -6,7 +6,7 @@
 /*   By: tsuyama <tsuyama@student.42tokyo.jp>       +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/15 19:27:12 by tsuyama           #+#    #+#             */
-/*   Updated: 2026/12/17 18:18:18 by tsuyama          ###   ########.fr       */
+/*   Updated: 2026/12/17 20:55:45 by tsuyama          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,7 +23,6 @@
 typedef struct s_str_info
 {
 	char	*str;
-	int		i;
 	ssize_t	r_check;
 	ssize_t	len;
 }			t_str_info;
