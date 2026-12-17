@@ -6,7 +6,7 @@
 /*   By: tsuyama <tsuyama@student.42tokyo.jp>       +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/15 21:20:32 by tsuyama           #+#    #+#             */
-/*   Updated: 2026/12/16 22:43:56 by tsuyama          ###   ########.fr       */
+/*   Updated: 2026/12/17 20:25:59 by tsuyama          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,7 +36,7 @@ int	read_fd(int fd, t_str_info *str_info)
 
 int	find_line_breaks(t_str_info *str_info)
 {
-	int		i;
+	ssize_t	i;
 	char	*str;
 
 	str = str_info->str;
@@ -56,7 +56,7 @@ int	find_line_breaks(t_str_info *str_info)
 
 static char	*remaining(t_str_info *str_info)
 {
-	int		i;
+	ssize_t	i;
 	char	*new_str;
 
 	i = 0;
@@ -113,7 +113,7 @@ char	*make_line(t_str_info *str_info)
 
 char	*str_join(t_str_info *str_info, int fd)
 {
-	int		i;
+	ssize_t	i;
 	char	*new_str;
 
 	new_str = malloc(sizeof(char) * BUFFER_SIZE + str_info->len + 1);
